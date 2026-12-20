@@ -2,15 +2,27 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#641D2D" />
   <title>Ananya &amp; Devraj — Royal Rajputana Wedding Invitation | Udaipur 2027</title>
   <link rel="icon" type="image/svg+xml" href="assets/royal-crest.svg" />
   <meta name="description" content="With the blessings of our elders, you are cordially invited to the royal Rajputana wedding celebrations of Rajkumari Ananya Rathore and Kunwar Devraj Sisodia in Udaipur, 18–20 February 2027." />
 
+  <!-- Open Graph / WhatsApp & Instagram Link Preview -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Ananya &amp; Devraj — Royal Rajputana Wedding Invitation" />
+  <meta property="og:description" content="18 – 20 February 2027 · City Palace &amp; Lake Pichola, Udaipur. Open the royal palace gates to unveil your invitation." />
+  <meta property="og:image" content="assets/couple-hero.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <!-- Preload Critical Hero Artwork -->
+  <link rel="preload" as="image" href="assets/couple-hero-sm.webp" media="(max-width: 768px)" type="image/webp" />
+  <link rel="preload" as="image" href="assets/couple-hero.webp" media="(min-width: 769px)" type="image/webp" />
+
   <!-- Google Fonts: Regal Engraved Serif, Editorial Garamond, Calligraphic Script & Clean UI Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Great+Vibes&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Great+Vibes&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -28,7 +40,6 @@
        CINEMATIC 3D PALACE DOORS & COURTYARD INTRO OVERLAY
        ========================================================= -->
   <section id="royal-intro" class="royal-intro" aria-label="Royal Palace Entrance">
-    <!-- Subtle Top Invocation During Intro -->
     <div class="intro-top-invocation">
       <span class="sanskrit-invocation" data-config="invocation">|| श्री गणेशाय नमः ||</span>
       <span class="intro-house-line" data-config="royalHeaderLine">HOUSE OF MARWAR &amp; HOUSE OF MEWAR</span>
@@ -59,7 +70,6 @@
     <!-- Step 2: Courtyard Revealed — Ornate 3D Gold Frame + Couple Names + Enter CTA -->
     <div id="courtyard-reveal-hud" class="courtyard-reveal-hud" aria-hidden="true">
       <div id="ornate-gold-card" class="ornate-gold-frame-card">
-        <!-- SVG Ornate Rajputana Mehrab Filigree Corners -->
         <svg class="frame-arch-svg" viewBox="0 0 520 580" fill="none" preserveAspectRatio="none" aria-hidden="true">
           <path class="arch-outer" d="M24 560V190C24 125 90 98 158 72C208 53 238 30 260 14C282 30 312 53 362 72C430 98 496 125 496 190V560H24Z" />
           <path class="arch-inner" d="M38 546V198C38 140 100 112 164 87C210 69 240 48 260 32C280 48 310 69 356 87C420 112 482 140 482 198V546H38Z" />
@@ -107,14 +117,13 @@
       </div>
     </div>
 
-    <!-- Bottom ambient cue -->
     <div class="intro-footer-note">
       <button id="intro-skip-btn" class="intro-skip-link" type="button">Skip Gate Animation</button>
     </div>
   </section>
 
   <!-- =========================================================
-       STICKY ROYAL NAVIGATION HEADER
+       STICKY ROYAL NAVIGATION HEADER & MOBILE DRAWER
        ========================================================= -->
   <header id="royal-header" class="royal-header" aria-label="Main Navigation">
     <div class="header-inner">
@@ -137,8 +146,19 @@
       </nav>
 
       <div class="header-actions">
-        <button id="replay-intro-btn" class="header-icon-btn" type="button" title="Replay 3D Palace Doors">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <button id="share-invite-btn" class="header-icon-btn" type="button" aria-label="Share Wedding Invitation">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <circle cx="18" cy="5" r="3" />
+            <circle cx="6" cy="12" r="3" />
+            <circle cx="18" cy="19" r="3" />
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+          </svg>
+          <span class="btn-hide-sm">Share</span>
+        </button>
+
+        <button id="replay-intro-btn" class="header-icon-btn" type="button" title="Replay 3D Palace Doors" aria-label="Replay 3D Palace Doors">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M3 20V5L12 2L21 5V20" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
             <path d="M8 20V9H16V20" stroke="currentColor" stroke-width="1.5" />
             <path d="M12 9V20" stroke="currentColor" stroke-width="1.3" />
@@ -146,7 +166,7 @@
           <span class="btn-hide-sm">Palace Gate</span>
         </button>
 
-        <button id="mobile-menu-toggle" class="mobile-menu-btn" type="button" aria-label="Toggle Navigation Menu" aria-expanded="false">
+        <button id="mobile-menu-toggle" class="mobile-menu-btn" type="button" aria-label="Toggle Navigation Menu" aria-expanded="false" aria-controls="mobile-nav-drawer">
           <span></span>
           <span></span>
           <span></span>
@@ -154,17 +174,27 @@
       </div>
     </div>
 
-    <!-- Mobile Navigation Drawer -->
-    <div id="mobile-nav-drawer" class="mobile-nav-drawer" aria-hidden="true">
+    <div id="mobile-nav-backdrop" class="mobile-nav-backdrop" aria-hidden="true"></div>
+
+    <!-- Mobile Slide Navigation Drawer -->
+    <nav id="mobile-nav-drawer" class="mobile-nav-drawer" aria-label="Mobile Navigation" aria-hidden="true">
+      <a href="#hero" class="mobile-nav-link">Royal Home</a>
       <a href="#invitation" class="mobile-nav-link">Traditional Invitation</a>
       <a href="#story" class="mobile-nav-link">Couple Story</a>
       <a href="#events" class="mobile-nav-link">Royal Ceremonies</a>
       <a href="#countdown" class="mobile-nav-link">Sacred Countdown</a>
       <a href="#gallery" class="mobile-nav-link">Photo Gallery</a>
       <a href="#venue" class="mobile-nav-link">Venue &amp; Directions</a>
-      <a href="#rsvp" class="mobile-nav-link">RSVP Confirmation</a>
-    </div>
+      <a href="#rsvp" class="mobile-nav-link mobile-nav-rsvp">RSVP Confirmation</a>
+      <div class="mobile-drawer-actions">
+        <button id="drawer-share-btn" class="btn-royal-outline drawer-action-btn" type="button">Share Invitation</button>
+        <button id="drawer-replay-btn" class="btn-royal-outline drawer-action-btn" type="button">Replay Palace Doors</button>
+      </div>
+    </nav>
   </header>
+
+  <!-- Share Confirmation Toast -->
+  <div id="share-toast" class="share-toast" role="status" aria-live="polite" hidden></div>
 
   <!-- =========================================================
        FLOATING ROYAL MUSIC CONTROLLER
@@ -189,7 +219,7 @@
       </div>
       <div class="music-titles">
         <span class="music-track-name" data-config="musicTrackName">Raag Yaman · Palace Strings</span>
-        <span class="music-status-text" id="music-status-text">Tap to Play Royal Ambiance</span>
+        <span class="music-status-text" id="music-status-text">Tap to Play</span>
       </div>
     </div>
 
@@ -220,7 +250,7 @@
       <div class="container hero-grid">
         <div class="hero-copy reveal-stagger">
           <div class="hero-crest-badge">
-            <svg class="kalash-svg" width="38" height="38" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <svg class="kalash-svg" width="34" height="34" viewBox="0 0 48 48" fill="none" aria-hidden="true">
               <path d="M24 6C26 11 26 15 24 19C22 15 22 11 24 6Z" fill="#E5C98B" />
               <path d="M16 17C19 14 22 15 24 19C26 15 29 14 32 17" stroke="#C5A15B" stroke-width="1.5" stroke-linecap="round" />
               <path d="M15 22H33L31 27C35 29.5 36 35 32 39C29.5 41.5 18.5 41.5 16 39C12 35 13 29.5 17 27L15 22Z" stroke="#C5A15B" stroke-width="1.6" />
@@ -267,7 +297,10 @@
         <div class="hero-portrait-wrap" data-tilt="true">
           <div class="jharokha-frame-outer">
             <div class="jharokha-arch-mask">
-              <img id="hero-couple-img" src="assets/couple-hero.jpg" alt="Bride and Groom in Royal Rajputana Wedding Attire beneath a Palace Arch" class="hero-portrait-img" />
+              <picture>
+                <source id="hero-couple-webp" type="image/webp" srcset="assets/couple-hero-sm.webp 720w, assets/couple-hero.webp 1344w" sizes="(max-width: 768px) 88vw, 440px" />
+                <img id="hero-couple-img" src="assets/couple-hero.jpg" width="1344" height="756" fetchpriority="high" decoding="async" alt="Bride and Groom in Royal Rajputana Wedding Attire beneath a Palace Arch" class="hero-portrait-img" />
+              </picture>
               <div class="portrait-gold-vignette"></div>
             </div>
             <svg class="jharokha-overlay-svg" viewBox="0 0 420 520" fill="none" preserveAspectRatio="none" aria-hidden="true">
@@ -291,7 +324,6 @@
     <section id="invitation" class="section-invitation">
       <div class="container">
         <div class="parchment-patrika reveal-up">
-          <!-- Decorative Corner Filigree SVG -->
           <div class="patrika-border-inner">
             <div class="section-head-center">
               <span class="eyebrow-dark">SHAHI NIMANTRAN · ROYAL INVITATION</span>
@@ -369,7 +401,10 @@
         <div class="story-layout">
           <div class="story-visual-sticky reveal-up" data-tilt="true">
             <div class="story-art-frame">
-              <img id="story-main-img" src="assets/couple-gallery-2.jpg" alt="Ananya and Devraj walking hand-in-hand through a lantern-lit palace colonnade" class="story-art-img" />
+              <picture>
+                <source id="story-main-webp" type="image/webp" srcset="assets/couple-gallery-2-sm.webp 540w, assets/couple-gallery-2.webp 864w" sizes="(max-width: 768px) 92vw, 480px" />
+                <img id="story-main-img" src="assets/couple-gallery-2.jpg" width="864" height="1152" loading="lazy" decoding="async" alt="Ananya and Devraj walking hand-in-hand through a lantern-lit palace colonnade" class="story-art-img" />
+              </picture>
               <div class="story-art-overlay">
                 <span class="story-year-tag" id="story-active-era">WINTER 2023 · JAIPUR</span>
                 <p class="story-art-caption" id="story-active-caption">Beneath painted Amber arches where a conversation lingered long past sunset.</p>
@@ -396,10 +431,10 @@
         </div>
 
         <div class="events-filter-bar reveal-up" role="tablist" aria-label="Filter Ceremonies by Day">
-          <button class="filter-pill active" data-day="all" type="button">All Five Celebrations</button>
-          <button class="filter-pill" data-day="day1" type="button">Day I · 18 Feb (Haldi &amp; Mehendi)</button>
-          <button class="filter-pill" data-day="day2" type="button">Day II · 19 Feb (Sangeet)</button>
-          <button class="filter-pill" data-day="day3" type="button">Day III · 20 Feb (Wedding &amp; Reception)</button>
+          <button class="filter-pill active" data-day="all" type="button">All Celebrations</button>
+          <button class="filter-pill" data-day="day1" type="button">Day I · 18 Feb</button>
+          <button class="filter-pill" data-day="day2" type="button">Day II · 19 Feb</button>
+          <button class="filter-pill" data-day="day3" type="button">Day III · 20 Feb</button>
         </div>
 
         <div class="events-grid" id="events-grid">
@@ -478,30 +513,35 @@
       </div>
     </section>
 
-    <!-- Lightbox Modal for Gallery -->
+    <!-- Touch-Friendly Lightbox Modal for Gallery -->
     <div id="gallery-lightbox" class="lightbox-modal" role="dialog" aria-modal="true" aria-label="Portrait Lightbox" aria-hidden="true">
       <button id="lightbox-close" class="lightbox-close-btn" type="button" aria-label="Close Lightbox">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
           <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" />
         </svg>
       </button>
-      <button id="lightbox-prev" class="lightbox-nav-btn prev" type="button" aria-label="Previous Portrait">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-      </button>
-      <div class="lightbox-figure-wrap">
-        <img id="lightbox-img" src="" alt="" class="lightbox-img" />
+
+      <div id="lightbox-swipe-stage" class="lightbox-figure-wrap">
+        <img id="lightbox-img" src="" alt="" class="lightbox-img" decoding="async" />
         <div class="lightbox-caption-bar">
           <span id="lightbox-counter" class="lightbox-counter">1 / 6</span>
           <p id="lightbox-caption" class="lightbox-caption"></p>
         </div>
+        <p class="lightbox-swipe-hint">Swipe left or right to browse portraits</p>
       </div>
-      <button id="lightbox-next" class="lightbox-nav-btn next" type="button" aria-label="Next Portrait">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <path d="M9 18l6-6-6-6" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-      </button>
+
+      <div class="lightbox-controls-dock">
+        <button id="lightbox-prev" class="lightbox-nav-btn prev" type="button" aria-label="Previous Portrait">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <button id="lightbox-next" class="lightbox-nav-btn next" type="button" aria-label="Next Portrait">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M9 18l6-6-6-6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
     </div>
 
     <!-- 7. VENUE & GOOGLE MAPS DIRECTIONS -->
@@ -518,10 +558,14 @@
         <div class="venue-layout reveal-up">
           <div class="venue-info-panel">
             <div class="venue-featured-photo">
-              <img id="venue-palace-img" src="assets/palace-courtyard.jpg" alt="Udaipur City Palace Courtyard illuminated at twilight" />
+              <picture>
+                <source id="venue-palace-webp" type="image/webp" srcset="assets/palace-courtyard-sm.webp 720w, assets/palace-courtyard.webp 1344w" sizes="(max-width: 768px) 92vw, 560px" />
+                <img id="venue-palace-img" src="assets/palace-courtyard.jpg" width="1344" height="756" loading="lazy" decoding="async" alt="Udaipur City Palace Courtyard illuminated at twilight" />
+              </picture>
               <div class="venue-badge-overlay">
                 <span class="venue-badge-title" data-config="primaryVenueName">The City Palace Complex &amp; Jagmandir Island</span>
-                <span class="venue-badge-sub" data-config="primaryVenueAddress">Old City, Udaipur, Rajasthan 313001</span>
+                <span class="venue-badge-sub" data-config="primaryVenueAddress">Old City, Udaipur, Rajasthan 313001, India</span>
+                <span class="venue-badge-dates" data-config="venueScheduleSummary">18 – 20 February 2027 · Sacred Muhurat 8:15 PM IST</span>
               </div>
             </div>
 
@@ -581,7 +625,7 @@
             </div>
 
             <div class="map-actions-row">
-              <a id="open-gmaps-link" href="https://www.google.com/maps/search/?api=1&query=City+Palace+Udaipur+Rajasthan" target="_blank" rel="noopener noreferrer" class="btn-royal-primary">
+              <a id="open-gmaps-link" href="https://www.google.com/maps/search/?api=1&query=24.5764,73.6835" target="_blank" rel="noopener noreferrer" class="btn-royal-primary">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                   <path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" />
                   <circle cx="12" cy="10" r="2.5" />
@@ -612,14 +656,14 @@
             <div class="form-row-two">
               <div class="form-field">
                 <label for="rsvp-name">Guest Full Name(s) <span class="req">*</span></label>
-                <input id="rsvp-name" name="guestName" type="text" placeholder="e.g., Kunwar Aditya &amp; Meera Rathore" required />
-                <span class="field-error" id="err-name"></span>
+                <input id="rsvp-name" name="guestName" type="text" autocomplete="name" autocapitalize="words" placeholder="e.g., Kunwar Aditya &amp; Meera Rathore" required />
+                <span class="field-error" id="err-name" role="alert"></span>
               </div>
 
               <div class="form-field">
                 <label for="rsvp-contact">Email or WhatsApp Number <span class="req">*</span></label>
-                <input id="rsvp-contact" name="guestContact" type="text" placeholder="email@domain.com or +91 98..." required />
-                <span class="field-error" id="err-contact"></span>
+                <input id="rsvp-contact" name="guestContact" type="text" autocomplete="email" inputmode="email" placeholder="email@domain.com or +91 98..." required />
+                <span class="field-error" id="err-contact" role="alert"></span>
               </div>
             </div>
 
@@ -648,7 +692,7 @@
                 <label for="rsvp-guests">Number of Guests in Party</label>
                 <div class="guest-stepper">
                   <button type="button" id="guests-dec" class="stepper-btn" aria-label="Decrease guest count">-</button>
-                  <input id="rsvp-guests" name="guestCount" type="number" min="1" max="8" value="2" readonly />
+                  <input id="rsvp-guests" name="guestCount" type="number" inputmode="numeric" min="1" max="8" value="2" readonly />
                   <button type="button" id="guests-inc" class="stepper-btn" aria-label="Increase guest count">+</button>
                 </div>
               </div>
@@ -693,7 +737,7 @@
 
               <div class="form-field">
                 <label for="rsvp-arrival">Arrival Date / Flight or Train Details</label>
-                <input id="rsvp-arrival" name="arrivalNote" type="text" placeholder="e.g., 18 Feb · Morning Flight UDR" />
+                <input id="rsvp-arrival" name="arrivalNote" type="text" autocomplete="off" placeholder="e.g., 18 Feb · Morning Flight UDR" />
               </div>
             </div>
 
@@ -703,8 +747,8 @@
             </div>
 
             <div class="rsvp-submit-row">
-              <button type="submit" class="btn-rsvp-submit">
-                <span>SEAL &amp; SUBMIT ROYAL RSVP</span>
+              <button id="rsvp-submit-btn" type="submit" class="btn-rsvp-submit">
+                <span id="rsvp-submit-label">SEAL &amp; CREATE ROYAL E-PASS</span>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                   <path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
@@ -720,7 +764,7 @@
                 <circle cx="32" cy="32" r="22" stroke="#C5A15B" stroke-width="1.3" stroke-dasharray="4 3" />
                 <path d="M22 32l7 7 13-14" stroke="#641D2D" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
-              <span class="epass-badge-label">ROYAL RSVP SEALED &amp; CONFIRMED</span>
+              <span class="epass-badge-label">ROYAL E-PASS GENERATED &amp; SAVED LOCALLY</span>
               <h3 id="epass-greeting">Dhanyavaad, Honoured Guest</h3>
               <p id="epass-submessage" class="epass-submessage"></p>
             </div>
@@ -748,8 +792,13 @@
               </div>
             </div>
 
+            <p class="epass-local-note">
+              Saved on this browser for your visit. Tap below to send your RSVP summary directly to the royal hospitality desk via WhatsApp or print your pass.
+            </p>
+
             <div class="epass-actions">
-              <button id="epass-print-btn" type="button" class="btn-rsvp-submit">Print Royal E-Pass</button>
+              <a id="epass-whatsapp-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn-rsvp-submit">Send RSVP via WhatsApp</a>
+              <button id="epass-print-btn" type="button" class="btn-dark-outline">Print Royal E-Pass</button>
               <button id="epass-edit-btn" type="button" class="btn-dark-outline">Modify RSVP Details</button>
             </div>
           </div>
@@ -780,8 +829,9 @@
         </div>
 
         <div class="closing-actions">
+          <button id="closing-share-btn" class="btn-royal-primary" type="button">Share with Family &amp; Friends</button>
           <button id="closing-replay-btn" class="btn-royal-outline" type="button">Return to Palace Doors</button>
-          <a href="#hero" class="btn-royal-primary">Back to Top</a>
+          <a href="#hero" class="btn-royal-outline">Back to Top</a>
         </div>
 
         <p class="footer-colophon">
@@ -792,10 +842,10 @@
 
   </main>
 
-  <!-- Three.js & GSAP (UMD builds for direct browser & localhost compatibility) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-  <script src="script.js"></script>
+  <!-- Three.js & GSAP (Deferred so mobile first paint stays unblocked) -->
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script defer src="script.js"></script>
 </body>
 </html>

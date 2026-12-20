@@ -213,6 +213,7 @@ window.WEDDING_CONFIG = {
   venue: {
     primaryVenueName: 'The City Palace Complex & Jagmandir Island',
     primaryVenueAddress: 'Old City, Udaipur, Rajasthan 313001, India',
+    venueScheduleSummary: '18 – 20 February 2027 · Sacred Muhurat 8:15 PM IST',
     coordinates: '24.5764° N, 73.6835° E',
     coordinatesPlain: '24.5764, 73.6835',
     googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=24.5764,73.6835',
@@ -244,9 +245,96 @@ const appState = {
   autoOpenProgressTween: null,
   activeStoryIndex: 0,
   activeLightboxIndex: 0,
+  lastLightboxTrigger: null,
   pointer: { x: 0, y: 0, targetX: 0, targetY: 0 },
-  scrollProgress: 0
+  scrollProgress: 0,
+  lastInteractionAt: Date.now()
 };
+
+/* ==========================================================================
+   RESPONSIVE WEBP IMAGE MAPPER (Preserves editable custom image URLs)
+   ========================================================================== */
+const OPTIMIZED_IMAGE_MAP = {
+  'assets/couple-hero.jpg': {
+    w: 1344,
+    h: 756,
+    smW: 720,
+    smWebp: 'assets/couple-hero-sm.webp',
+    fullWebp: 'assets/couple-hero.webp'
+  },
+  'assets/palace-courtyard.jpg': {
+    w: 1344,
+    h: 756,
+    smW: 720,
+    smWebp: 'assets/palace-courtyard-sm.webp',
+    fullWebp: 'assets/palace-courtyard.webp'
+  },
+  'assets/event-mehendi.jpg': {
+    w: 1344,
+    h: 756,
+    smW: 720,
+    smWebp: 'assets/event-mehendi-sm.webp',
+    fullWebp: 'assets/event-mehendi.webp'
+  },
+  'assets/couple-gallery-1.jpg': {
+    w: 864,
+    h: 1152,
+    smW: 540,
+    smWebp: 'assets/couple-gallery-1-sm.webp',
+    fullWebp: 'assets/couple-gallery-1.webp'
+  },
+  'assets/couple-gallery-2.jpg': {
+    w: 864,
+    h: 1152,
+    smW: 540,
+    smWebp: 'assets/couple-gallery-2-sm.webp',
+    fullWebp: 'assets/couple-gallery-2.webp'
+  },
+  'assets/couple-gallery-3.jpg': {
+    w: 864,
+    h: 1152,
+    smW: 540,
+    smWebp: 'assets/couple-gallery-3-sm.webp',
+    fullWebp: 'assets/couple-gallery-3.webp'
+  },
+  'assets/couple-gallery-4.jpg': {
+    w: 864,
+    h: 1152,
+    smW: 540,
+    smWebp: 'assets/couple-gallery-4-sm.webp',
+    fullWebp: 'assets/couple-gallery-4.webp'
+  }
+};
+
+function buildResponsivePictureHTML(src, alt, sizes, extraImgAttrs = '') {
+  const meta = OPTIMIZED_IMAGE_MAP[src];
+  if (!meta) {
+    return `<img src="${src}" alt="${alt}" ${extraImgAttrs} />`;
+  }
+  return `
+    <picture>
+      <source type="image/webp" srcset="${meta.smWebp} ${meta.smW}w, ${meta.fullWebp} ${meta.w}w" sizes="${sizes}" />
+      <img src="${src}" width="${meta.w}" height="${meta.h}" alt="${alt}" ${extraImgAttrs} />
+    </picture>
+  `;
+}
+
+function updatePictureElements(imgId, sourceId, src, altText) {
+  const imgEl = document.getElementById(imgId);
+  const sourceEl = document.getElementById(sourceId);
+  const meta = OPTIMIZED_IMAGE_MAP[src];
+  if (sourceEl) {
+    if (meta) {
+      sourceEl.srcset = `${meta.smWebp} ${meta.smW}w, ${meta.fullWebp} ${meta.w}w`;
+    } else {
+      sourceEl.removeAttribute('srcset');
+    }
+  }
+  if (imgEl && src) {
+    imgEl.src = src;
+    if (altText) imgEl.alt = altText;
+  }
+}
 
 /* ==========================================================================
    DOM HYDRATION FROM WEDDING_CONFIG
@@ -264,12 +352,13 @@ function hydrateConfigContent() {
     }
   });
 
-  // Update images & venue embeds
-  const heroImg = document.getElementById('hero-couple-img');
-  if (heroImg && cfg.heroPhoto) heroImg.src = cfg.heroPhoto;
-
-  const venueImg = document.getElementById('venue-palace-img');
-  if (venueImg && cfg.venue.palacePhoto) venueImg.src = cfg.venue.palacePhoto;
+  // Update responsive hero & venue pictures cleanly
+  if (cfg.heroPhoto) {
+    updatePictureElements('hero-couple-img', 'hero-couple-webp', cfg.heroPhoto);
+  }
+  if (cfg.venue && cfg.venue.palacePhoto) {
+    updatePictureElements('venue-palace-img', 'venue-palace-webp', cfg.venue.palacePhoto);
+  }
 
   const mapIframe = document.getElementById('google-map-iframe');
   if (mapIframe && cfg.venue.googleMapsEmbedUrl) mapIframe.src = cfg.venue.googleMapsEmbedUrl;
@@ -292,21 +381,29 @@ const Palace3D = (() => {
   let torchLights = [];
   let keyMoonLight, courtyardGlowLight, ambientLight;
   let isInitialized = false;
+  let isPaused = false;
+  let rafId = null;
+  let lastRenderStamp = 0;
   let clock;
+  let isMobileTier = false;
+  let prefersReducedMotion = false;
 
   // Procedural Canvas2D Carved Teak Wood Albedo + Bump Textures
   function createCarvedWoodTextures() {
+    const texScale = isMobileTier ? 0.5 : 1;
     const w = 512;
     const h = 1024;
     const albedoCanvas = document.createElement('canvas');
-    albedoCanvas.width = w;
-    albedoCanvas.height = h;
+    albedoCanvas.width = w * texScale;
+    albedoCanvas.height = h * texScale;
     const ctx = albedoCanvas.getContext('2d');
+    ctx.scale(texScale, texScale);
 
     const bumpCanvas = document.createElement('canvas');
-    bumpCanvas.width = w;
-    bumpCanvas.height = h;
+    bumpCanvas.width = w * texScale;
+    bumpCanvas.height = h * texScale;
     const btx = bumpCanvas.getContext('2d');
+    btx.scale(texScale, texScale);
 
     // Deep teak base
     ctx.fillStyle = '#38231F';
@@ -404,23 +501,27 @@ const Palace3D = (() => {
 
     const map = new THREE.CanvasTexture(albedoCanvas);
     const bumpMap = new THREE.CanvasTexture(bumpCanvas);
-    map.anisotropy = 4;
-    bumpMap.anisotropy = 4;
+    const maxAniso = isMobileTier ? 2 : 4;
+    map.anisotropy = maxAniso;
+    bumpMap.anisotropy = maxAniso;
     return { map, bumpMap };
   }
 
   // Procedural Sandstone Masonry Texture
   function createSandstoneTexture() {
+    const texScale = isMobileTier ? 0.5 : 1;
     const c = document.createElement('canvas');
-    c.width = 512;
-    c.height = 512;
+    c.width = 512 * texScale;
+    c.height = 512 * texScale;
     const ctx = c.getContext('2d');
+    ctx.scale(texScale, texScale);
 
     ctx.fillStyle = '#C9AD8D';
     ctx.fillRect(0, 0, 512, 512);
 
     // Subtle organic stone speckles
-    for (let i = 0; i < 2500; i++) {
+    const speckCount = isMobileTier ? 900 : 2500;
+    for (let i = 0; i < speckCount; i++) {
       const x = Math.random() * 512;
       const y = Math.random() * 512;
       const shade = Math.random() > 0.5 ? 'rgba(90,62,45,0.08)' : 'rgba(244,233,213,0.12)';
@@ -455,10 +556,12 @@ const Palace3D = (() => {
 
   // Procedural Inlaid Marble Courtyard Floor Texture
   function createMarbleFloorTexture() {
+    const texScale = isMobileTier ? 0.5 : 1;
     const c = document.createElement('canvas');
-    c.width = 512;
-    c.height = 512;
+    c.width = 512 * texScale;
+    c.height = 512 * texScale;
     const ctx = c.getContext('2d');
+    ctx.scale(texScale, texScale);
 
     ctx.fillStyle = '#E8D8BE';
     ctx.fillRect(0, 0, 512, 512);
@@ -826,10 +929,15 @@ const Palace3D = (() => {
   function init() {
     const canvas = document.getElementById('palace-canvas');
     if (!canvas || typeof THREE === 'undefined') {
-      // Graceful fallback if WebGL / Three.js unavailable
       revealCourtyardHUD();
       return;
     }
+
+    prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isNarrow = window.innerWidth <= 768;
+    const lowCores = navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4;
+    const lowMem = navigator.deviceMemory && navigator.deviceMemory <= 4;
+    isMobileTier = isNarrow || lowCores || lowMem;
 
     clock = new THREE.Clock();
     scene = new THREE.Scene();
@@ -841,20 +949,20 @@ const Palace3D = (() => {
 
     renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: true,
+      antialias: !isMobileTier,
       alpha: true,
-      powerPreference: 'high-performance'
+      powerPreference: isMobileTier ? 'default' : 'high-performance'
     });
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileTier ? 1.35 : 2));
+    renderer.shadowMap.enabled = !prefersReducedMotion;
+    renderer.shadowMap.type = isMobileTier ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.18;
 
     // Sky Dome
     const skyDome = new THREE.Mesh(
-      new THREE.SphereGeometry(85, 32, 24),
+      new THREE.SphereGeometry(85, isMobileTier ? 20 : 32, isMobileTier ? 14 : 24),
       new THREE.MeshBasicMaterial({ map: createSkyTexture(), side: THREE.BackSide })
     );
     scene.add(skyDome);
@@ -865,14 +973,17 @@ const Palace3D = (() => {
 
     keyMoonLight = new THREE.DirectionalLight(0xffe1ae, 1.25);
     keyMoonLight.position.set(5, 11, 10);
-    keyMoonLight.castShadow = true;
-    keyMoonLight.shadow.mapSize.set(2048, 2048);
-    keyMoonLight.shadow.camera.near = 1;
-    keyMoonLight.shadow.camera.far = 36;
-    keyMoonLight.shadow.camera.left = -10;
-    keyMoonLight.shadow.camera.right = 10;
-    keyMoonLight.shadow.camera.top = 10;
-    keyMoonLight.shadow.camera.bottom = -4;
+    if (!prefersReducedMotion) {
+      const shadowRes = isMobileTier ? 1024 : 2048;
+      keyMoonLight.castShadow = true;
+      keyMoonLight.shadow.mapSize.set(shadowRes, shadowRes);
+      keyMoonLight.shadow.camera.near = 1;
+      keyMoonLight.shadow.camera.far = 36;
+      keyMoonLight.shadow.camera.left = -10;
+      keyMoonLight.shadow.camera.right = 10;
+      keyMoonLight.shadow.camera.top = 10;
+      keyMoonLight.shadow.camera.bottom = -4;
+    }
     scene.add(keyMoonLight);
 
     courtyardGlowLight = new THREE.PointLight(0xffb559, 2.4, 34);
@@ -964,8 +1075,8 @@ const Palace3D = (() => {
     ornateFrameGroup = buildOrnate3DGoldFrame(goldMat, burgundyMat);
     scene.add(ornateFrameGroup);
 
-    // 5. Floating 3D Golden Decorative Particles
-    const particleCount = 650;
+    // 5. Floating 3D Golden Decorative Particles (adaptive count for mobile performance)
+    const particleCount = prefersReducedMotion ? 80 : isMobileTier ? 220 : 650;
     const pGeom = new THREE.BufferGeometry();
     particlePositions = new Float32Array(particleCount * 3);
     particleVelocities = [];
@@ -983,7 +1094,7 @@ const Palace3D = (() => {
     pGeom.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
 
     const pMat = new THREE.PointsMaterial({
-      size: 0.24,
+      size: isMobileTier ? 0.28 : 0.24,
       map: createParticleSprite(),
       transparent: true,
       opacity: 0.85,
@@ -994,22 +1105,73 @@ const Palace3D = (() => {
     scene.add(goldenParticles);
 
     isInitialized = true;
-    window.addEventListener('resize', onResize);
-    animate();
+    window.addEventListener('resize', onResize, { passive: true });
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    if (prefersReducedMotion) {
+      renderer.render(scene, camera);
+    } else {
+      startLoop();
+    }
+  }
+
+  function handleVisibilityChange() {
+    if (!isInitialized) return;
+    if (document.hidden) {
+      isPaused = true;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      clock.stop();
+    } else {
+      isPaused = false;
+      clock.start();
+      if (prefersReducedMotion) {
+        renderer.render(scene, camera);
+      } else if (!rafId) {
+        startLoop();
+      }
+    }
+  }
+
+  function renderSingleFrame() {
+    if (isInitialized && renderer && scene && camera) {
+      renderer.render(scene, camera);
+    }
+  }
+
+  function startLoop() {
+    if (rafId || isPaused || prefersReducedMotion) return;
+    rafId = requestAnimationFrame(animate);
   }
 
   function onResize() {
     if (!isInitialized) return;
     const isPortrait = window.innerWidth < window.innerHeight;
+    isMobileTier = window.innerWidth <= 768 || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
     camera.fov = isPortrait ? 62 : 48;
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileTier ? 1.35 : 2));
+    if (prefersReducedMotion) renderSingleFrame();
   }
 
-  function animate() {
-    requestAnimationFrame(animate);
+  function animate(nowStamp) {
+    if (isPaused || prefersReducedMotion) {
+      rafId = null;
+      return;
+    }
+    rafId = requestAnimationFrame(animate);
+
+    // On mobile after entering main invitation, throttle idle background GPU rendering to ~24fps to preserve battery
+    const isIdleMobile = isMobileTier && appState.enteredInvitation && (Date.now() - appState.lastInteractionAt > 2000);
+    if (isIdleMobile && nowStamp - lastRenderStamp < 42) {
+      return;
+    }
+    lastRenderStamp = nowStamp;
+
     const t = clock.getElapsedTime();
 
     // Smooth pointer interpolation
@@ -1064,20 +1226,21 @@ const Palace3D = (() => {
       return;
     }
 
-    const tl = gsap.timeline({ onComplete });
-
-    // Heavy carved palace doors swing deep inward (-Z) with realistic timber momentum
-    tl.to(leftDoorPivot.rotation, { y: 1.72, duration: 2.5, ease: 'power3.inOut' }, 0);
-    tl.to(rightDoorPivot.rotation, { y: -1.72, duration: 2.5, ease: 'power3.inOut' }, 0);
-
-    // Camera pushes smoothly through the threshold into the royal courtyard
+    const dur = prefersReducedMotion ? 0.35 : isMobileTier ? 2.1 : 2.5;
     const targetZ = window.innerWidth < window.innerHeight ? 2.6 : 1.2;
+    const tl = gsap.timeline({
+      onUpdate: prefersReducedMotion ? renderSingleFrame : undefined,
+      onComplete
+    });
+
+    tl.to(leftDoorPivot.rotation, { y: 1.72, duration: dur, ease: 'power3.inOut' }, 0);
+    tl.to(rightDoorPivot.rotation, { y: -1.72, duration: dur, ease: 'power3.inOut' }, 0);
     tl.to(
       camera.position,
-      { x: 0, y: 2.6, z: targetZ, duration: 2.7, ease: 'power2.inOut' },
-      0.15
+      { x: 0, y: 2.6, z: targetZ, duration: dur + 0.15, ease: 'power2.inOut' },
+      0.1
     );
-    tl.to(courtyardGlowLight, { intensity: 3.1, duration: 2.0 }, 0.3);
+    tl.to(courtyardGlowLight, { intensity: 3.1, duration: Math.max(0.3, dur - 0.3) }, 0.2);
   }
 
   function transitionIntoMainExperience(onComplete) {
@@ -1086,25 +1249,29 @@ const Palace3D = (() => {
       return;
     }
 
-    const tl = gsap.timeline({ onComplete });
-    tl.to(camera.position, { z: -2.4, y: 3.1, duration: 1.45, ease: 'power3.inOut' }, 0);
-    tl.to(ornateFrameGroup.position, { y: 4.5, z: -12.5, duration: 1.45, ease: 'power3.inOut' }, 0);
-    tl.to(ornateFrameGroup.scale, { x: 1.35, y: 1.35, z: 1.35, duration: 1.45, ease: 'power2.out' }, 0);
+    const dur = prefersReducedMotion ? 0.25 : 1.35;
+    const tl = gsap.timeline({
+      onUpdate: prefersReducedMotion ? renderSingleFrame : undefined,
+      onComplete
+    });
+    tl.to(camera.position, { z: -2.4, y: 3.1, duration: dur, ease: 'power3.inOut' }, 0);
+    tl.to(ornateFrameGroup.position, { y: 4.5, z: -12.5, duration: dur, ease: 'power3.inOut' }, 0);
+    tl.to(ornateFrameGroup.scale, { x: 1.35, y: 1.35, z: 1.35, duration: dur, ease: 'power2.out' }, 0);
   }
 
   function setupScrollTransitions() {
     if (!isInitialized || typeof gsap === 'undefined' || typeof ScrollTrigger === 'undefined') return;
     gsap.registerPlugin(ScrollTrigger);
 
-    // Scrubbed camera journey through the palace courtyard as guest scrolls
     ScrollTrigger.create({
       trigger: '#invitation-main',
       start: 'top top',
       end: 'bottom bottom',
-      scrub: 1.2,
+      scrub: isMobileTier ? 0.6 : 1.2,
       onUpdate: (self) => {
         const p = self.progress;
         appState.scrollProgress = p;
+        appState.lastInteractionAt = Date.now();
 
         camera.position.z = -2.4 - p * 12.2;
         camera.position.y = 3.1 + Math.sin(p * Math.PI) * 1.65;
@@ -1116,6 +1283,7 @@ const Palace3D = (() => {
         if (courtyardGlowLight) {
           courtyardGlowLight.intensity = 2.6 + Math.sin(p * Math.PI * 2) * 0.7;
         }
+        if (prefersReducedMotion) renderSingleFrame();
       }
     });
   }
@@ -1135,6 +1303,7 @@ const Palace3D = (() => {
     camera.position.set(0, 2.25, isPortrait ? 10.4 : 8.9);
     ornateFrameGroup.position.set(0, 2.75, -5.8);
     ornateFrameGroup.scale.set(1, 1, 1);
+    if (prefersReducedMotion) renderSingleFrame();
   }
 
   return {
@@ -1286,7 +1455,7 @@ function initSectionScrollAnimations() {
 }
 
 function attach3DCardTilt(el, maxTilt = 7) {
-  if (!el) return;
+  if (!el || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
   el.addEventListener('mousemove', (e) => {
     const rect = el.getBoundingClientRect();
     const cx = (e.clientX - rect.left) / rect.width - 0.5;
@@ -1309,10 +1478,7 @@ function renderLoveStory() {
   const chapters = window.WEDDING_CONFIG.storyChapters;
   if (!container || !chapters.length) return;
 
-  if (imgEl) {
-    imgEl.src = chapters[0].image;
-    imgEl.alt = chapters[0].title;
-  }
+  updatePictureElements('story-main-img', 'story-main-webp', chapters[0].image, chapters[0].title);
   if (eraEl) eraEl.textContent = chapters[0].era;
   if (captionEl) captionEl.textContent = chapters[0].caption;
 
@@ -1340,8 +1506,7 @@ function renderLoveStory() {
     if (imgEl) {
       imgEl.style.opacity = '0.3';
       setTimeout(() => {
-        imgEl.src = item.image;
-        imgEl.alt = item.title;
+        updatePictureElements('story-main-img', 'story-main-webp', item.image, item.title);
         imgEl.style.opacity = '1';
       }, 180);
     }
@@ -1392,7 +1557,12 @@ function renderEvents(dayFilter = 'all') {
       (ev) => `
       <article class="event-card ${ev.isGrand ? 'is-grand' : ''}" data-tilt="true">
         <div class="event-media-wrap">
-          <img src="${ev.image}" alt="${ev.name} at ${ev.venue}" loading="lazy" />
+          ${buildResponsivePictureHTML(
+            ev.image,
+            `${ev.name} at ${ev.venue}`,
+            '(max-width: 600px) 92vw, (max-width: 1024px) 46vw, 420px',
+            'loading="lazy" decoding="async"'
+          )}
           <div class="event-media-shade"></div>
           <span class="event-day-badge">${ev.dayBadge}</span>
         </div>
@@ -1545,7 +1715,12 @@ function renderGallery() {
     .map(
       (item, idx) => `
       <figure class="gallery-item ${item.wide ? 'is-wide' : ''}" data-gallery-idx="${idx}" tabindex="0" role="button" aria-label="View portrait: ${item.caption}">
-        <img src="${item.src}" alt="${item.caption}" loading="lazy" />
+        ${buildResponsivePictureHTML(
+          item.src,
+          item.caption,
+          item.wide ? '(max-width: 600px) 92vw, 560px' : '(max-width: 600px) 92vw, (max-width: 820px) 46vw, 380px',
+          'loading="lazy" decoding="async"'
+        )}
         <figcaption class="gallery-overlay">
           <span class="gallery-tag">${item.tag}</span>
           <p class="gallery-caption">${item.caption}</p>
@@ -1558,25 +1733,28 @@ function renderGallery() {
   grid.querySelectorAll('.gallery-item').forEach((card) => {
     attach3DCardTilt(card, 4);
     const idx = Number(card.getAttribute('data-gallery-idx'));
-    card.addEventListener('click', () => openLightbox(idx));
+    card.addEventListener('click', () => openLightbox(idx, card));
     card.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        openLightbox(idx);
+        openLightbox(idx, card);
       }
     });
   });
 }
 
-function openLightbox(idx) {
+function openLightbox(idx, triggerEl = null) {
   const modal = document.getElementById('gallery-lightbox');
   const photos = window.WEDDING_CONFIG.gallery;
   if (!modal || !photos.length) return;
 
+  if (triggerEl) appState.lastLightboxTrigger = triggerEl;
   appState.activeLightboxIndex = (idx + photos.length) % photos.length;
   updateLightboxContent();
   modal.classList.add('is-open');
   modal.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('lightbox-open');
+  document.getElementById('lightbox-close')?.focus({ preventScroll: true });
 }
 
 function closeLightbox() {
@@ -1584,6 +1762,11 @@ function closeLightbox() {
   if (!modal) return;
   modal.classList.remove('is-open');
   modal.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('lightbox-open');
+  if (appState.lastLightboxTrigger) {
+    appState.lastLightboxTrigger.focus({ preventScroll: true });
+    appState.lastLightboxTrigger = null;
+  }
 }
 
 function updateLightboxContent() {
@@ -1594,7 +1777,8 @@ function updateLightboxContent() {
   const countEl = document.getElementById('lightbox-counter');
 
   if (imgEl && current) {
-    imgEl.src = current.src;
+    const meta = OPTIMIZED_IMAGE_MAP[current.src];
+    imgEl.src = meta ? meta.fullWebp : current.src;
     imgEl.alt = current.caption;
   }
   if (capEl && current) capEl.textContent = current.caption;
@@ -1603,6 +1787,8 @@ function updateLightboxContent() {
 
 function initLightboxControls() {
   const modal = document.getElementById('gallery-lightbox');
+  const swipeStage = document.getElementById('lightbox-swipe-stage');
+
   document.getElementById('lightbox-close')?.addEventListener('click', closeLightbox);
   document.getElementById('lightbox-prev')?.addEventListener('click', () => openLightbox(appState.activeLightboxIndex - 1));
   document.getElementById('lightbox-next')?.addEventListener('click', () => openLightbox(appState.activeLightboxIndex + 1));
@@ -1610,6 +1796,56 @@ function initLightboxControls() {
   modal?.addEventListener('click', (e) => {
     if (e.target === modal) closeLightbox();
   });
+
+  // Touch swipe navigation for mobile photo gallery lightbox
+  if (swipeStage) {
+    let startX = 0;
+    let startY = 0;
+    let deltaX = 0;
+    let isSwiping = false;
+
+    swipeStage.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.touches.length !== 1) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        deltaX = 0;
+        isSwiping = true;
+        swipeStage.style.transition = 'none';
+      },
+      { passive: true }
+    );
+
+    swipeStage.addEventListener(
+      'touchmove',
+      (e) => {
+        if (!isSwiping || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - startX;
+        const dy = e.touches[0].clientY - startY;
+        if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+          deltaX = dx;
+          swipeStage.style.transform = `translateX(${Math.max(-90, Math.min(90, dx * 0.45))}px)`;
+        }
+      },
+      { passive: true }
+    );
+
+    swipeStage.addEventListener(
+      'touchend',
+      () => {
+        if (!isSwiping) return;
+        isSwiping = false;
+        swipeStage.style.transition = 'transform 0.22s ease';
+        swipeStage.style.transform = '';
+        if (Math.abs(deltaX) > 42) {
+          if (deltaX < 0) openLightbox(appState.activeLightboxIndex + 1);
+          else openLightbox(appState.activeLightboxIndex - 1);
+        }
+      },
+      { passive: true }
+    );
+  }
 
   document.addEventListener('keydown', (e) => {
     if (!modal || !modal.classList.contains('is-open')) return;
@@ -1699,6 +1935,24 @@ function initRSVP() {
           ? data.ceremonies.join(' · ')
           : 'No specific ceremonies ticked'
         : 'Blessings Received';
+
+    const waBtn = document.getElementById('epass-whatsapp-btn');
+    if (waBtn) {
+      const cfg = window.WEDDING_CONFIG;
+      const summaryLines = [
+        `Royal Wedding RSVP — ${cfg.brideFirst} & ${cfg.groomFirst}`,
+        `Pass Ref: ${data.passCode}`,
+        `Guest: ${data.guestName}`,
+        `Status: ${data.attendance === 'accept' ? `Joyfully Attending (${data.guestCount})` : 'Sending Blessings'}`,
+        data.attendance === 'accept' ? `Ceremonies: ${data.ceremonies.join(', ') || 'TBD'}` : '',
+        data.attendance === 'accept' ? `Cuisine: ${data.dietary}` : '',
+        data.arrivalNote ? `Arrival: ${data.arrivalNote}` : '',
+        data.blessings ? `Blessings: ${data.blessings}` : ''
+      ]
+        .filter(Boolean)
+        .join('\n');
+      waBtn.href = `https://wa.me/?text=${encodeURIComponent(summaryLines)}`;
+    }
   }
 
   // Restore saved RSVP if returning guest
@@ -1717,6 +1971,8 @@ function initRSVP() {
     const contactInput = document.getElementById('rsvp-contact');
     const errName = document.getElementById('err-name');
     const errContact = document.getElementById('err-contact');
+    const submitBtn = document.getElementById('rsvp-submit-btn');
+    const submitLabel = document.getElementById('rsvp-submit-label');
 
     let valid = true;
     errName.textContent = '';
@@ -1727,10 +1983,11 @@ function initRSVP() {
 
     if (guestName.length < 2) {
       errName.textContent = 'Please enter your honoured name(s).';
+      nameInput.focus();
       valid = false;
-    }
-    if (guestContact.length < 5) {
+    } else if (guestContact.length < 5) {
       errContact.textContent = 'Please provide a valid email address or mobile number.';
+      contactInput.focus();
       valid = false;
     }
 
@@ -1754,13 +2011,25 @@ function initRSVP() {
       submittedAt: new Date().toISOString()
     };
 
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-    } catch {
-      // Ignore storage quota errors
+    if (submitBtn && submitLabel) {
+      submitBtn.disabled = true;
+      submitLabel.textContent = 'SEALING ROYAL E-PASS...';
     }
 
-    showConfirmationCard(payload);
+    setTimeout(() => {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch {
+        // Ignore storage quota errors
+      }
+
+      if (submitBtn && submitLabel) {
+        submitBtn.disabled = false;
+        submitLabel.textContent = 'SEAL & CREATE ROYAL E-PASS';
+      }
+      showConfirmationCard(payload);
+      confirmation.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 280);
   });
 
   document.getElementById('epass-edit-btn')?.addEventListener('click', () => {
@@ -1968,24 +2237,87 @@ const RoyalAudio = (() => {
 })();
 
 /* ==========================================================================
-   HEADER NAVIGATION & MOBILE DRAWER
+   HEADER NAVIGATION, MOBILE SLIDE DRAWER & NATIVE INVITATION SHARING
    ========================================================================== */
+function showShareToast(message) {
+  const toast = document.getElementById('share-toast');
+  if (!toast) return;
+  toast.textContent = message;
+  toast.hidden = false;
+  clearTimeout(showShareToast._timer);
+  showShareToast._timer = setTimeout(() => {
+    toast.hidden = true;
+  }, 3400);
+}
+
+async function shareWeddingInvitation() {
+  const cfg = window.WEDDING_CONFIG;
+  const shareUrl = window.location.href.split('#')[0];
+  const shareTitle = `${cfg.brideFirst} & ${cfg.groomFirst} — Royal Rajputana Wedding Invitation`;
+  const shareText = `You are cordially invited to celebrate the royal wedding of ${cfg.brideFullTitle} & ${cfg.groomFullTitle} (${cfg.weddingDateRange} · ${cfg.weddingCity}).`;
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: shareTitle, text: shareText, url: shareUrl });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+
+  try {
+    await navigator.clipboard.writeText(`${shareText} ${shareUrl}`);
+    showShareToast('Invitation link copied for WhatsApp & family sharing');
+  } catch {
+    showShareToast('Copy the page link from your browser bar to share');
+  }
+}
+
 function initNavigation() {
   const menuBtn = document.getElementById('mobile-menu-toggle');
   const drawer = document.getElementById('mobile-nav-drawer');
+  const backdrop = document.getElementById('mobile-nav-backdrop');
+
+  function setDrawerOpen(open) {
+    if (!drawer || !menuBtn) return;
+    drawer.classList.toggle('is-open', open);
+    backdrop?.classList.toggle('is-open', open);
+    document.body.classList.toggle('drawer-open', open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+    drawer.setAttribute('aria-hidden', String(!open));
+  }
 
   menuBtn?.addEventListener('click', () => {
-    const isOpen = drawer.classList.toggle('is-open');
-    menuBtn.setAttribute('aria-expanded', String(isOpen));
-    drawer.setAttribute('aria-hidden', String(!isOpen));
+    const currentlyOpen = drawer.classList.contains('is-open');
+    setDrawerOpen(!currentlyOpen);
   });
 
+  backdrop?.addEventListener('click', () => setDrawerOpen(false));
+
   drawer?.querySelectorAll('a').forEach((link) => {
-    link.addEventListener('click', () => {
-      drawer.classList.remove('is-open');
-      menuBtn?.setAttribute('aria-expanded', 'false');
-    });
+    link.addEventListener('click', () => setDrawerOpen(false));
   });
+
+  document.getElementById('drawer-share-btn')?.addEventListener('click', () => {
+    setDrawerOpen(false);
+    shareWeddingInvitation();
+  });
+
+  document.getElementById('drawer-replay-btn')?.addEventListener('click', () => {
+    setDrawerOpen(false);
+    replayPalaceIntro();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && drawer?.classList.contains('is-open')) {
+      setDrawerOpen(false);
+      menuBtn?.focus();
+    }
+  });
+
+  // Share buttons
+  document.getElementById('share-invite-btn')?.addEventListener('click', shareWeddingInvitation);
+  document.getElementById('closing-share-btn')?.addEventListener('click', shareWeddingInvitation);
 
   // Active nav highlight on scroll
   const navLinks = document.querySelectorAll('.nav-link');
@@ -1994,6 +2326,7 @@ function initNavigation() {
   window.addEventListener(
     'scroll',
     () => {
+      appState.lastInteractionAt = Date.now();
       const y = window.scrollY + 140;
       let currentId = '';
       sections.forEach((id) => {
@@ -2029,20 +2362,58 @@ document.addEventListener('DOMContentLoaded', () => {
   Palace3D.init();
   startDoorAutoCountdown();
 
-  // 3. Global pointer tracking for 3D parallax & ornate gold card tilt
+  // 3. Pointer & Touch Parallax (wakes adaptive mobile 3D frame rate on interaction)
   const ornateCard = document.getElementById('ornate-gold-card');
-  window.addEventListener('pointermove', (e) => {
-    const nx = (e.clientX / window.innerWidth) * 2 - 1;
-    const ny = (e.clientY / window.innerHeight) * 2 - 1;
-    appState.pointer.targetX = nx;
-    appState.pointer.targetY = ny;
+  window.addEventListener(
+    'pointermove',
+    (e) => {
+      appState.lastInteractionAt = Date.now();
+      const nx = (e.clientX / window.innerWidth) * 2 - 1;
+      const ny = (e.clientY / window.innerHeight) * 2 - 1;
+      appState.pointer.targetX = nx;
+      appState.pointer.targetY = ny;
 
-    if (ornateCard && !appState.enteredInvitation && appState.doorsOpened) {
-      ornateCard.style.transform = `rotateY(${nx * 8}deg) rotateX(${-ny * 6}deg)`;
+      if (ornateCard && !appState.enteredInvitation && appState.doorsOpened) {
+        ornateCard.style.transform = `rotateY(${nx * 8}deg) rotateX(${-ny * 6}deg)`;
+      }
+    },
+    { passive: true }
+  );
+
+  window.addEventListener(
+    'touchstart',
+    () => {
+      appState.lastInteractionAt = Date.now();
+    },
+    { passive: true }
+  );
+
+  // Subtle touch drag 3D parallax during the palace intro experience
+  const introOverlay = document.getElementById('royal-intro');
+  introOverlay?.addEventListener(
+    'touchmove',
+    (e) => {
+      if (appState.enteredInvitation || e.touches.length !== 1) return;
+      appState.lastInteractionAt = Date.now();
+      const nx = (e.touches[0].clientX / window.innerWidth) * 2 - 1;
+      const ny = (e.touches[0].clientY / window.innerHeight) * 2 - 1;
+      appState.pointer.targetX = nx * 0.7;
+      appState.pointer.targetY = ny * 0.7;
+      if (ornateCard && appState.doorsOpened) {
+        ornateCard.style.transform = `rotateY(${nx * 6}deg) rotateX(${-ny * 4}deg)`;
+      }
+    },
+    { passive: true }
+  );
+
+  // Allow tapping anywhere on the closed palace gate backdrop (outside buttons) to open doors on mobile
+  introOverlay?.addEventListener('click', (e) => {
+    if (!appState.doorsOpened && !e.target.closest('button')) {
+      triggerDoorOpening();
     }
   });
 
-  // Hero & Story sticky 3D tilt elements
+  // Hero & Story sticky 3D tilt elements (desktop fine pointer only)
   document.querySelectorAll('[data-tilt="true"]').forEach((el) => attach3DCardTilt(el, 5));
 
   // 4. Intro Buttons
